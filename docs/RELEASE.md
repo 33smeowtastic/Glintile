@@ -2,11 +2,17 @@
 
 首个正式版本为 **1.0.0**。后续发布采用 major.minor.patch：修复递增 patch，兼容的新功能递增 minor，不兼容的变化递增 major。每个待发布分支的版本必须高于 main，版本和改动记录一起提交。
 
+## 推送前检查
+
+首次克隆或更新检查脚本后运行 `npm run setup:privacy`，为当前仓库安装本地推送检查。所有关联工作树共用这份检查。若已有其他钩子，自行保留并组合检查。提交前运行 `npm run check:identity`，确认作者和提交者使用自己账号的 GitHub noreply 邮箱。
+
+推送检查读取此次推送涉及的完整历史、合并提交、署名行及附注标签。报错只定位对象与字段。远程合并可能使用不同身份，合并前先确认网页账号的邮箱隐私设置。也可以在仓库规则允许时本地合并，检查通过再推送。CI 在推送后复查，无法阻止已公开的数据被读取。发布前还需人工检查历史文件、正文、构建产物和公开记录。
+
 ## 1. 在独立分支修改
 
-例如下一次修复可以使用 release/1.0.1 分支。同步更新 package.json、package-lock.json 和 [更新记录](CHANGELOG.md)。构建会把同一个版本写入网页、单文件版和离线缓存标识。
+以从 1.0.1 升级至 1.0.2 为例。同步更新 package.json、package-lock.json 和 [更新记录](CHANGELOG.md)。构建会把同一个版本写入网页、单文件版和离线缓存标识。
 
-    git switch -c release/1.0.1
+    git switch -c codex/release-v1.0.2
     npm version patch --no-git-tag-version
     npm run check:version
 

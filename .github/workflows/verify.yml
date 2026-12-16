@@ -2,7 +2,8 @@ name: Verify
 on:
   pull_request:
   push:
-    branches: [main, "release/**"]
+    branches: [main, "release/**", "codex/release-*"]
+    tags: ["v*"]
   workflow_dispatch:
 permissions:
   contents: read
@@ -18,8 +19,12 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      - name: Check raw Git identities
+        env:
+          REVIEW_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: node scripts/check-identity.mjs --ci
       - name: Check release version
-        if: github.ref != 'refs/heads/main'
+        if: github.ref != 'refs/heads/main' && github.ref_type != 'tag'
         run: npm run check:version
       - run: npm ci
       - run: npm test

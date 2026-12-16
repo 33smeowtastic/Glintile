@@ -1,6 +1,6 @@
 {
   "name": "glintile",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "private": true,
   "description": "Local-first LED dot art editor",
   "license": "MIT",
@@ -12,7 +12,9 @@
     "serve": "node scripts/serve.mjs",
     "test": "node --test tests/*.test.mjs",
     "test:e2e": "node tests/browser.cjs",
-    "check:release": "node scripts/check-release.mjs",
+    "setup:privacy": "node scripts/install-identity-hook.mjs",
+    "check:identity": "node scripts/check-identity.mjs",
+    "check:release": "npm run check:identity && node scripts/check-release.mjs",
     "check:version": "node scripts/check-version.mjs origin/main"
   },
   "devDependencies": {
