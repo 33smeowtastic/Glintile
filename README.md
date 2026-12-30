@@ -1,10 +1,14 @@
 # Glintile · 点灯匣
 
+<a id="readme-zh"></a>
+
 一颗一颗，点亮小小喜欢。
 
 点灯匣是一款在浏览器里使用的 LED 点阵编辑器。把喜欢的图片变成一颗颗小灯点，调调颜色、补上细节，再保存成自己的作品。也可以从空白画布开始，慢慢画出一个小图案。
 
 [打开点灯匣](https://glintile.game.brothforge.com/) · [English](#english)
+
+网页版候选提供中英文页面。右上角的语言按钮可切换语言并保留画布，只有手动选择才会在当前浏览器里记住偏好。
 
 ## 可以怎么玩
 
@@ -61,11 +65,13 @@ Copyright © 2026 骨汤造物所。
 
 ## English
 
+The web candidate includes a separate English page at `/en/`. Use the language button in the top-right menu to switch without losing edits. Only a manual selection changes the language preference in this browser.
+
 Light up the little things, one dot at a time.
 
 Glintile is a browser-based LED dot-art editor. Turn a favorite image into dots of light, adjust the colors, and refine it one dot at a time. You can also start with a blank canvas and draw something of your own.
 
-[Open Glintile](https://glintile.game.brothforge.com/)
+[Open Glintile](https://glintile.game.brothforge.com/) · [简体中文](#readme-zh)
 
 ### What you can do
 
@@ -75,7 +81,7 @@ Glintile is a browser-based LED dot-art editor. Turn a favorite image into dots 
 - **Keep your work**: export a transparent PNG or save editable JSON to continue later.
 - **Use it on your phone or desktop**: responsive layouts support portrait and landscape. After the first online visit finishes preparing offline resources, the editor works offline and can be installed through a supported browser.
 
-The bundled black-cat and bone examples are a friendly place to start.
+The bundled Meow-O and Skeleton examples are a friendly place to start.
 
 ### Make your first piece
 
@@ -109,6 +115,6 @@ Questions, ideas, bug reports and Pull Requests are welcome. Visit [Issues](http
 
 The program code is available under the [MIT License](LICENSE).
 
-The bundled black-cat and bone artworks are **for demonstration within this project only. Commercial use is not permitted**. They are not covered by the MIT code license. Adaptation, separate redistribution and other uses require additional permission; see the [artwork terms](artworks/LICENSE.md). Development-tool licenses are listed in [third-party notices](THIRD_PARTY_NOTICES.md).
+The bundled Meow-O and Skeleton artworks are **for demonstration within this project only. Commercial use is not permitted**. They are not covered by the MIT code license. Adaptation, separate redistribution and other uses require additional permission; see the [artwork terms](artworks/LICENSE.md). Development-tool licenses are listed in [third-party notices](THIRD_PARTY_NOTICES.md).
 
 Copyright © 2026 骨汤造物所.

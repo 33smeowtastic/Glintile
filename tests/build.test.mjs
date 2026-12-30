@@ -5,6 +5,7 @@ import path from "node:path";
 import crypto from "node:crypto";
 import vm from "node:vm";
 import { build, root } from "../scripts/build.mjs";
+import { createStaticServer } from "../scripts/serve.mjs";
 const output = build(),
   read = (p) => fs.readFileSync(path.join(root, p), "utf8");
 test("web and standalone isolate PWA capabilities", () => {
@@ -51,7 +52,7 @@ test("precache uses reload requests with integrity and scoped caches", () => {
   const list = JSON.parse(sw.match(/const PRECACHE\s*=\s*(\[[\s\S]*?\]);/)[1]);
   for (const e of list) {
     const b = fs.readFileSync(
-      path.join(output.web, e.url === "./" ? "index.html" : e.url),
+      path.join(output.web, e.url.endsWith("/") ? e.url + "index.html" : e.url),
     );
     assert.equal(
       e.integrity,
@@ -159,4 +160,174 @@ test("Chinese lettering is drawn from shared geometry while the approved English
       .digest("hex"),
     "8467ead8c36ae1e424e5a3af8469760fccec66bea37a9f021b3ca769da1dd2b1",
   );
+});
+
+test("crawler endpoints serve the public canonical URL outside the offline cache", async (t) => {
+  const server = createStaticServer();
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  t.after(() => server.close());
+  const base = "http://127.0.0.1:" + server.address().port;
+  const site = JSON.parse(read("release.config.json")).siteUrl;
+  const robots = await fetch(base + "/robots.txt", { redirect: "error" });
+  const map = await fetch(base + "/sitemap.xml", { redirect: "error" });
+  assert.equal(robots.status, 200);
+  assert.equal(map.status, 200);
+  assert.match(robots.headers.get("content-type"), /^text\/plain\b/);
+  assert.match(map.headers.get("content-type"), /^application\/xml\b/);
+  const rules = await robots.text();
+  assert.match(rules, /^User-agent: \*\r?\nAllow: \/\r?$/m);
+  assert.ok(rules.trim().endsWith("Sitemap: " + site + "/sitemap.xml"));
+  const xml = await map.text();
+  assert.ok(xml.includes('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'));
+  assert.deepEqual([...xml.matchAll(/<loc>(.*?)<\/loc>/g)].map((m) => m[1]), [site + "/", site + "/en/"]);
+  assert.ok(read("dist/web/index.html").includes('rel="canonical" href="' + site + '/"'));
+  assert.doesNotMatch(read("dist/web/sw.js"), /robots\.txt|sitemap\.xml/);
+});
+
+test("the editor identifies its publisher without exposing drafts or indexing policy pages", async (t) => {
+  const server = createStaticServer();
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  t.after(() => server.close());
+  const base = "http://127.0.0.1:" + server.address().port;
+  const site = JSON.parse(read("release.config.json")).siteUrl + "/";
+  const editor = await (await fetch(base + "/")).text();
+  assert.doesNotMatch(editor, /noindex/i);
+  assert.equal(editor.match(/<h1\b/g)?.length, 1);
+  assert.match(editor, /<noscript>[\s\S]*?LED[\s\S]*?href="https:\/\/www\.brothforge\.com\/"[\s\S]*?<\/noscript>/);
+  const graph = JSON.parse(editor.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1])["@graph"];
+  const website = graph.find((node) => node["@type"] === "WebSite");
+  const publisher = graph.find((node) => node["@type"] === "Organization");
+  assert.equal(website.url, site);
+  assert.equal(website.publisher["@id"], publisher["@id"]);
+  assert.equal(publisher["@id"], "https://www.brothforge.com/#organization");
+  assert.equal(publisher.name, "骨汤造物所");
+  assert.equal(publisher.alternateName, "Brothforge");
+  assert.doesNotMatch(read("dist/standalone/index.html"), /application\/ld\+json|rel="canonical"/);
+  for (const page of ["privacy", "legal", "404"]) {
+    const response = await fetch(base + "/" + page);
+    assert.equal(response.status, 200);
+    const body = await response.text();
+    assert.match(body, /<meta name="robots" content="noindex, follow">/);
+    assert.equal(body, read("dist/web/" + page + ".html"));
+    if (page !== "404") assert.ok(editor.includes('href="./' + page + '.html"'));
+  }
+  for (const page of ["/does-not-exist/deep", "/not-an-asset.js"]) {
+    const response = await fetch(base + page);
+    assert.equal(response.status, 404);
+    assert.equal(await response.text(), read("dist/web/404.html"));
+  }
+});
+
+test("web visitor tools and the new footer are self-hosted and web-only", () => {
+  const html = read("dist/web/index.html");
+  const footer = html.match(/<footer class="site-legal"[\s\S]*?<\/footer>/)[0];
+  assert.deepEqual([...footer.matchAll(/href="([^"]+)"/g)].map((m) => m[1]),
+    ["copyright", "terms", "privacy", "refund", "contact"].map((slug) => "https://www.brothforge.com/" + slug));
+  for (const text of ["© Brothforge", "含 AI 生成/辅助内容", "服务条款", "条款", "隐私政策", "隐私", "退款政策", "退款", "联系店长"])
+    assert.ok(footer.includes(">" + text + "<"));
+  assert.match(footer, /data-bfv-footer/);
+  assert.doesNotMatch(footer, /policy-q01|©\s*\d{4}|\/faq\//);
+  assert.doesNotMatch(read("dist/standalone/index.html"), /bf-visitor|visitor-tools|BrothforgeVisitor|site-legal/);
+  for (const name of ["visitor", "visitor-ui"]) {
+    assert.ok(html.includes("./" + output.assets[name]));
+    assert.ok(output.list.includes("./" + output.assets[name]));
+  }
+  new vm.Script(read("pwa/bf-visitor.js"));
+  new vm.Script(read("pwa/site-footer.js"));
+});
+
+test("two separately crawlable language entries share a local PWA and an unchanged artwork library", async (t) => {
+  const server = createStaticServer({ basePath: "/preview/" });
+  await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
+  t.after(() => server.close());
+  const root = "http://127.0.0.1:" + server.address().port + "/preview/";
+  const home = JSON.parse(read("release.config.json")).siteUrl + "/";
+  for (const [dir, locale] of [["", "zh-CN"], ["en/","en"]]) {
+    const url = root + dir;
+    const res = await fetch(url, { redirect: "error" });
+    assert.equal(res.status, 200);
+    const html = await res.text();
+    assert.ok(html.includes('<html lang="' + locale + '">'));
+    assert.ok(html.includes('rel="canonical" href="' + home + dir + '"'));
+    assert.match(html, /name="robots" content="index, follow"/);
+    for (const [lang, path] of [["zh-CN", ""],["en","en/"],["x-default",""]])
+      assert.ok(html.includes('hreflang="' + lang + '" href="' + home + path + '"'));
+    for (const match of html.matchAll(/(?:href|src)="(\.\.?\/[^"]+)"/g)) {
+      const target = new URL(match[1], url);
+      assert.ok(target.href.startsWith(root));
+      assert.equal((await fetch(target)).status, 200, target.href);
+    }
+    const manifest = await (await fetch(url + "manifest.webmanifest")).json();
+    assert.equal(new URL(manifest.id, url).href, root);
+    assert.equal(new URL(manifest.scope, url).href, root);
+    assert.equal(new URL(manifest.start_url, url).href, url);
+    assert.equal(manifest.lang, locale);
+    for (const page of ["privacy","legal","not-a-page"]) {
+      const doc = await fetch(url + page);
+      assert.equal(doc.status, page === "not-a-page" ? 404 : 200);
+      const text = await doc.text();
+      assert.ok(text.includes('<html lang="' + locale + '">'));
+      assert.match(text, /name="robots" content="noindex, follow"/);
+      if (page === "not-a-page") {
+        assert.ok(text.includes('href="/?lang=zh-CN">返回点灯匣</a>'));
+        assert.ok(text.includes('href="/en/">Return to Glintile</a>'));
+      }
+    }
+  }
+  for (const name of ["language","core","editor","install","site-footer"])
+    new vm.Script(read("dist/web/" + output.assets[name]));
+  assert.doesNotMatch(read("dist/standalone/index.html"), /ForgeLanguage/);
+  assert.doesNotMatch(read("dist/web/sw.js"), /404\.html/);
+});
+
+test("both public licenses and the web editor use the official character names", () => {
+  for (const page of ["legal.html","en/legal.html","en/index.html"]) {
+    const text = read("dist/web/" + page).replace(/<script[^>]*>[\s\S]*?<\/script>/g, "");
+    assert.ok(text.includes("Meow-O and Skeleton"));
+    if (page === "en/legal.html") assert.match(text, /in the <a [^>]*>LICENSE file/);
+    assert.doesNotMatch(text, /black[ -]?cat|\bBone\b/i);
+  }
+});
+
+test("auxiliary pages respect browser, remembered and explicit language without overwriting preferences", () => {
+  for (const name of ["privacy","legal"]) {
+    for (const [dir, query, saved, languages, expected] of [
+      ["", "", null, ["fr","en-US","zh"], "en"],
+      ["", "", "zh-CN", ["en"], "zh-CN"],
+      ["", "", "en", ["zh"], "en"],
+      ["", "?lang=zh-CN", "en", ["en"], "zh-CN"],
+      ["", "?lang=en", "zh-CN", ["zh"], "en"],
+      ["en/", "", "zh-CN", ["zh"], "en"],
+      ["en/", "?lang=zh-CN", "en", ["en"], "zh-CN"],
+    ]) {
+      const html = read("dist/web/" + dir + name + ".html");
+      const source = html.match(/<script>([\s\S]*?)<\/script>/)[1];
+      const digest = crypto.createHash("sha256").update(source).digest("base64");
+      assert.ok(html.includes("default-src 'none'; script-src 'sha256-" + digest + "';"));
+      assert.ok(html.includes('name="robots" content="noindex, follow"'));
+      const initial = dir ? "en" : "zh-CN";
+      const home = {}, language = {addEventListener:(_name, fn)=>{language.switch=fn;}};
+      let replaced = false;
+      const main = {replaceWith:()=>{replaced=true;}};
+      const document = {
+        documentElement:{lang:initial},
+        getElementById:()=>({content:{cloneNode:()=>({})}, dataset:{title:"other"}, remove(){}}),
+        querySelector:selector=>selector==="main" ? main : selector.includes("hreflang") ? language : home,
+      };
+      const writes = [];
+      const localStorage = {getItem:()=>saved,setItem:(key,val)=>writes.push([key,val])};
+      const base = "https://localhost/site/";
+      const location = new URL(base + dir + name + query);
+      vm.runInNewContext(source,{URL,document,location,navigator:{languages},localStorage});
+      assert.equal(document.documentElement.lang,expected);
+      assert.equal(replaced,expected!==initial);
+      assert.deepEqual(writes,[]);
+      assert.equal(home.href,base + (expected==="en" ? "en/" : query));
+      assert.equal(language.href,base + (expected==="en" ? name+".html?lang=zh-CN" : "en/"+name+".html"));
+      assert.equal(language.lang,expected==="en" ? "zh-CN" : "en");
+      assert.equal(language.title,expected==="en" ? "切换到中文" : "Switch to English");
+      language.switch();
+      assert.deepEqual(writes,[["glintile.language", expected==="en" ? "zh-CN" : "en"]]);
+    }
+  }
 });

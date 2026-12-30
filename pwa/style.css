@@ -1,3 +1,25 @@
+.editor-note {
+  max-width: 42rem;
+  padding: 24px 20px 76px;
+  margin: auto;
+  line-height: 1.9;
+}
+.editor-note nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 24px;
+}
+.editor-note a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: #f4c2e3;
+  text-underline-offset: 3px;
+}
+body:has(.editor-note) :is(.shell, .header-tools, .header-actions) {
+  display: none;
+}
+
 .pwa-panel p {
   font-size: 14px;
   line-height: 1.65;
@@ -22,25 +44,29 @@
   outline-offset: 3px;
 }
 
-/* Keep the inherited four-item legal footer in its own bottom row. */
+/* The visitor toggle shares the existing editor dock on the web only. */
 .site-legal {
   position: fixed;
-  z-index: 20;
-  left: 50%;
-  bottom: 0;
-  transform: translateX(-50%);
-  width: 100%;
-  max-width: 1280px;
-  height: calc(44px + env(safe-area-inset-bottom));
-  padding: 0 max(12px, env(safe-area-inset-left)) env(safe-area-inset-bottom);
+  z-index: 21;
+  left: max(7px, env(safe-area-inset-left), calc((100% - 1280px) / 2 + 7px));
+  bottom: calc(7px + env(safe-area-inset-bottom));
+  width: max-content;
+  max-width: calc(100% - 14px);
+  min-height: 44px;
   display: flex;
   align-items: center;
   justify-content: flex-start;
   gap: 12px;
-  background: #030203;
-  color: #aaa;
-  font-size: 10px;
-  line-height: 1.5;
+  background: transparent;
+  color: #f2f1eb;
+  font: 400 10px/1.5 Manrope, "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+.header-tools .keep-button[hidden] {
+  display: none;
+}
+.header-tools .bfv-bar svg {
+  width: 18px;
+  height: 18px;
 }
 .site-legal .legal-item {
   position: relative;
@@ -90,24 +116,27 @@
 .site-legal .legal-item:focus-visible .legal-tip {
   opacity: 1;
 }
-.mobile-tabs {
-  bottom: calc(44px + env(safe-area-inset-bottom));
-  height: 60px;
-  padding-bottom: 6px;
+body:has(.site-legal .bfv-foot-toggle) .mobile-tabs {
+  padding-left: max(56px, calc(env(safe-area-inset-left) + 50px));
 }
-.shell {
-  padding-bottom: calc(116px + env(safe-area-inset-bottom));
+body:has(.site-legal[data-bfv-expanded="true"]) .mobile-tabs button {
+  visibility: hidden;
 }
-.toast {
-  bottom: calc(110px + env(safe-area-inset-bottom));
+.site-legal:not(:has(.bfv-foot-toggle)) {
+  flex-wrap: wrap;
+  gap: 0 5px;
 }
-.page-mode-notice {
-  bottom: calc(104px + env(safe-area-inset-bottom));
+body:has(.editor-note) .site-legal {
+  position: static;
+  margin: 0 7px env(safe-area-inset-bottom);
 }
-html {
-  scroll-padding-bottom: calc(120px + env(safe-area-inset-bottom));
+@media (max-width: 480px) {
+  body:has(.site-legal .bfv-foot-toggle) .mobile-tabs {
+    padding-left: max(50px, calc(env(safe-area-inset-left) + 44px));
+  }
+  .mobile-tabs #pageScrollToggle { flex-grow: 1.22; }
 }
-@media (orientation: portrait) {
+@media (orientation: portrait), (max-width: 440px) {
   .site-legal {
     gap: 8px;
   }
@@ -117,4 +146,19 @@ html {
   .site-legal .legal-short {
     display: inline;
   }
+}
+
+/* Pair the longer English captions with the existing dock icons. */
+@media (max-width: 540px) {
+  html:lang(en) .mobile-tabs button {
+    flex-direction: column;
+    gap: 2px;
+    line-height: 1.2;
+    justify-content: center;
+    padding-block: 2px;
+  }
+}
+
+html:lang(en) .slider {
+  grid-template-columns: 5.6em minmax(0, 1fr) 39px;
 }

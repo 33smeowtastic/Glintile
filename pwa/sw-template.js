@@ -45,16 +45,19 @@ self.addEventListener("fetch", (event) => {
     !url.href.startsWith(self.registration.scope)
   )
     return;
-  if (
-    req.mode === "navigate" &&
-    (url.pathname === new URL(self.registration.scope).pathname ||
-      url.pathname === new URL("index.html", self.registration.scope).pathname)
-  ) {
+  const relative = url.pathname.slice(new URL(self.registration.scope).pathname.length);
+  const entry = ["", "index.html"].includes(relative) ? "./"
+    : ["en/", "en/index.html"].includes(relative) ? "./en/" : null;
+  if (req.mode === "navigate" && relative === "en") {
+    event.respondWith(Response.redirect(absolute("./en/") + url.search, 308));
+    return;
+  }
+  if (req.mode === "navigate" && entry) {
     event.respondWith(
       (async () => {
         // Hosts such as Cloudflare Pages redirect index.html to the scope root.
         // A redirected Response cannot satisfy a navigation request in manual mode.
-        const cached = await caches.match(absolute("./"), {
+        const cached = await caches.match(absolute(entry), {
           cacheName: CACHE,
         });
         if (cached) return cached;
@@ -65,6 +68,19 @@ self.addEventListener("fetch", (event) => {
         return Response.error();
       })(),
     );
+    return;
+  }
+  if (req.mode === "navigate" && /^(?:en\/)?(?:privacy|legal)(?:\.html)?$/.test(relative)) {
+    // Production Pages serves these notices on extensionless URLs. A
+    // redirected cached response cannot directly satisfy navigation.
+    const path = relative.replace(/\.html$/, "") + ".html";
+    event.respondWith((async () => {
+      const doc = await caches.match(absolute(path), { cacheName: CACHE });
+      if (!doc) return fetch(req);
+      return doc.redirected ? new Response(doc.body, {
+        status: doc.status, statusText: doc.statusText, headers: doc.headers,
+      }) : doc;
+    })());
     return;
   }
   if (!known.has(url.href)) return;

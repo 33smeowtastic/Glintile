@@ -2,7 +2,7 @@ const assert = require("node:assert/strict");
 const C = require("../src/core.cjs");
 
 module.exports = async function projectLibrary(browser, url, check) {
-  const context = await browser.newContext({
+  const context = await browser.newContext({ locale: "zh-CN",
     viewport: { width: 320, height: 650 },
     permissions: ["clipboard-read", "clipboard-write"],
   });

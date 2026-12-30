@@ -8,12 +8,13 @@
     />
     <!-- APP_HEAD -->
     <!-- VERSION_META -->
-    <title>Glintile · 点灯匣</title>
+    <title>Glintile · 点灯匣<!-- WEB_TITLE_SUFFIX --></title>
     <!-- APP_STYLE -->
   </head>
   <body>
     <header>
-      <div class="brand" role="img" aria-label="Glintile · 点灯匣">
+      <h1 class="brand" aria-label="Glintile · 点灯匣">
+        <span class="brand-title">Glintile · 点灯匣</span>
         <img
           class="brand-icon"
           src="<!-- BRAND_ICON -->"
@@ -22,7 +23,7 @@
           alt=""
           aria-hidden="true"
         />
-        <div class="brand-line" aria-hidden="true">
+        <span class="brand-line" aria-hidden="true">
           <svg
             class="brand-wordmark"
             viewBox="0 0 136 32"
@@ -70,8 +71,8 @@
               <path d="M23 3H3V23H23M8 7H20V17H8ZM8 12H20M14 7V22" />
             </g>
           </svg>
-        </div>
-      </div>
+        </span>
+      </h1>
       <div class="header-tools" role="group" aria-label="作品操作">
         <button
           id="headerExport"
@@ -121,6 +122,7 @@
         ><button id="exportPng">导出 PNG</button>
       </div>
     </header>
+    <!-- WEB_FALLBACK -->
     <div class="notice" id="restoreNotice" hidden>
       <span>发现上次的本机暂存，要接着画吗？参考图需重新选择。</span>
       <div>

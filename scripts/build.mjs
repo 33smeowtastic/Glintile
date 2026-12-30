@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
 import { fileURLToPath } from "node:url";
+import { alternates, documentLanguageScript, englishMarkup, languageScript, webCode } from "./language.mjs";
 import { makeIcon } from "./icon.mjs";
 export const root = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -48,10 +49,13 @@ export function build() {
   const assets = {};
   for (const [name, ext, data] of [
     ["style", "css", css + read("pwa/style.css")],
-    ["core", "js", core],
-    ["editor", "js", editor],
-    ["install", "js", read("pwa/install.js")],
+    ["language", "js", languageScript("glintile.language")],
+    ["core", "js", webCode(core, "core")],
+    ["editor", "js", webCode(editor, "editor")],
+    ["install", "js", webCode(read("pwa/install.js"), "install")],
     ["site-footer", "js", read("pwa/site-footer.js")],
+    ["visitor", "js", read("pwa/bf-visitor.js")],
+    ["visitor-ui", "css", read("pwa/bf-visitor.css")],
   ]) {
     const filename = "assets/" + name + "." + hash(data) + "." + ext;
     assets[name] = filename;
@@ -67,29 +71,35 @@ export function build() {
       examples +
       "</script>",
   };
+  const home = "https://glintile.game.brothforge.com/";
   const head =
     '<meta http-equiv="Content-Security-Policy" content="' +
     csp +
-    '"><meta name="theme-color" content="#100912"><link rel="canonical" href="https://glintile.game.brothforge.com/"><meta name="description" content="点灯匣，本地处理图片的LED点阵编辑器。"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="点灯匣"><link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icons/icon-192.png" type="image/png"><link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">';
+    '">' + read("pwa/head.html") + alternates(home);
   const tag = (name) => '<script defer src="./' + assets[name] + '"></script>';
-  write(
-    web,
-    "index.html",
-    render({
+  const chinese = render({
       ...common,
       BRAND_ICON: "./icons/icon-192.png",
-      HEADER_FEEDBACK: read("pwa/header-feedback.html"),
+      HEADER_FEEDBACK: read("pwa/header-feedback.html") + '<span id="visitor-tools" hidden></span>',
       APP_HEAD: head,
-      APP_STYLE: '<link rel="stylesheet" href="./' + assets.style + '">',
-      CORE_SCRIPT: tag("core"),
+      WEB_TITLE_SUFFIX: "｜LED 点阵编辑器 · 骨汤造物所",
+      WEB_FALLBACK: read("pwa/noscript.html"),
+      APP_STYLE: '<link rel="stylesheet" href="./' + assets.style + '">' +
+        '<link id="visitor-style" rel="stylesheet" href="./' + assets["visitor-ui"] + '">',
+      CORE_SCRIPT: tag("language") + tag("core"),
       EDITOR_SCRIPT: tag("editor"),
-      PWA_SCRIPT: tag("install") + tag("site-footer"),
+      PWA_SCRIPT: tag("install") + tag("visitor") + tag("site-footer"),
       SITE_FOOTER: read("pwa/site-footer.html"),
       PWA_PANEL: read("pwa/panel.html"),
       RUNTIME_NOTE:
         "<li>可安装的离线网页应用。首次联网完整打开后等待离线准备完成；安装方式取决于浏览器。没有账号或云端同步。</li>",
-    }),
-  );
+    });
+  const english = englishMarkup(chinese, home, "Glintile")
+    .replaceAll('="./assets/', '="../assets/')
+    .replaceAll('="./icons/', '="../icons/')
+    .replace('<a hreflang="en" href="./en/">English</a>', '<a hreflang="zh-CN" href="../">简体中文</a>');
+  write(web, "index.html", chinese);
+  write(web, "en/index.html", english);
   const standaloneCsp =
     "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src blob: data:; connect-src 'none'; font-src 'none'; base-uri 'none'; form-action 'none'";
   write(
@@ -99,6 +109,8 @@ export function build() {
       ...common,
       BRAND_ICON: "data:image/png;base64," + makeIcon(192).toString("base64"),
       HEADER_FEEDBACK: "",
+      WEB_TITLE_SUFFIX: "",
+      WEB_FALLBACK: "",
       APP_HEAD:
         '<meta http-equiv="Content-Security-Policy" content="' +
         standaloneCsp +
@@ -148,6 +160,16 @@ export function build() {
     ],
   };
   write(web, "manifest.webmanifest", JSON.stringify(manifest, null, 2));
+  write(web, "en/manifest.webmanifest", JSON.stringify({
+    ...manifest,
+    name: "Glintile",
+    short_name: "Glintile",
+    lang: "en",
+    description: "Create and save LED dot art on your device.",
+    id: "../",
+    scope: "../",
+    icons: manifest.icons.map(icon => ({...icon, src: "../" + icon.src})),
+  }, null, 2));
   for (const [name, size, maskable] of [
     ["icon-192.png", 192, false],
     ["icon-512.png", 512, false],
@@ -155,10 +177,45 @@ export function build() {
     ["apple-touch-icon.png", 180, false],
   ])
     write(web, "icons/" + name, makeIcon(size, maskable));
-  for (const name of ["privacy.html", "legal.html"])
+  for (const name of ["robots.txt", "sitemap.xml"])
     write(web, name, read("public/" + name));
+  for (const name of ["privacy.html", "legal.html", "404.html"]) {
+    const original = read("public/" + name);
+    // The Chinese license also carried an English summary. Its full
+    // English counterpart already covers the same license boundaries.
+    const englishPage = englishMarkup(original, home, "Glintile")
+      .replace(/<p>Bundled Meow-O and Skeleton artworks[^<]+<\/p>/, "");
+    if (name === "404.html") {
+      write(web, name, original.replace("</a>", '</a> · <a hreflang="en" href="/en/">Return to Glintile</a>'));
+      write(web, "en/" + name, englishPage.replace("</a>", '</a> · <a hreflang="zh-CN" href="/?lang=zh-CN">返回点灯匣</a>'));
+      continue;
+    }
+    const zh = original.replace("</a>", '</a> · <a hreflang="en" href="./en/' + name + '">English</a>');
+    const en = englishPage.replace("</a>", '</a> · <a hreflang="zh-CN" href="../' + name + '?lang=zh-CN">简体中文</a>');
+    // Keep the strict document policy. Only this build's short language
+    // script may run. Neither this script nor the template fetches anything.
+    const controller = documentLanguageScript("glintile.language", name).replace(/\r\n?/g, "\n");
+    const digest = crypto.createHash("sha256").update(controller).digest("base64");
+    function localize(page, other) {
+      const body = other.match(/<main>[\s\S]*?<\/main>/)?.[0];
+      const title = other.match(/<title>([^<"]+)<\/title>/)?.[1];
+      if (!body || !title || !page.includes("default-src 'none';") || !page.includes("</html>"))
+        throw new Error("Missing document language marker: " + name);
+      const backup = '<template id="other-language" data-title="' + title + '">' + body + '</template>';
+      return page
+        .replace("default-src 'none';", "default-src 'none'; script-src 'sha256-" + digest + "';")
+        .replace("</html>", () => backup + script(controller) + "</html>");
+    }
+    write(web, name, localize(zh, en));
+    write(web, "en/" + name, localize(en, zh));
+  }
   const list = [
     "./",
+    "./en/",
+    "./en/index.html",
+    "./en/legal.html",
+    "./en/privacy.html",
+    "./en/manifest.webmanifest",
     "./index.html",
     "./manifest.webmanifest",
     ...Object.values(assets).map((p) => "./" + p),
@@ -179,7 +236,7 @@ export function build() {
             p +
             ":" +
             hash(
-              fs.readFileSync(path.join(web, p === "./" ? "index.html" : p)),
+              fs.readFileSync(path.join(web, p.endsWith("/") ? p + "index.html" : p)),
             ),
         )
         .join("\n") + read("pwa/sw-template.js"),
@@ -191,7 +248,7 @@ export function build() {
       crypto
         .createHash("sha256")
         .update(
-          fs.readFileSync(path.join(web, url === "./" ? "index.html" : url)),
+          fs.readFileSync(path.join(web, url.endsWith("/") ? url + "index.html" : url)),
         )
         .digest("base64"),
   }));

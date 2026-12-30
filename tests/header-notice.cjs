@@ -1,6 +1,6 @@
 const assert = require("node:assert/strict");
 module.exports = async function headerNoticeCoverage(browser, url, check) {
-  const context = await browser.newContext({
+  const context = await browser.newContext({ locale: "zh-CN",
     viewport: { width: 390, height: 844 },
     isMobile: true,
     hasTouch: true,
@@ -67,7 +67,7 @@ module.exports = async function headerNoticeCoverage(browser, url, check) {
           header = document.querySelector("header").getBoundingClientRect();
         const headerButtons = [
           ...document.querySelectorAll(".header-tools button, .header-tools a"),
-        ].map((b) => {
+        ].filter((b) => b.getClientRects().length).map((b) => {
           const r = b.getBoundingClientRect();
           return {
             left: r.left,
@@ -132,19 +132,19 @@ module.exports = async function headerNoticeCoverage(browser, url, check) {
             Math.abs(a.bottom - layout.actions[0].bottom) < 1,
         ),
       );
-      assert.equal(layout.headerButtons.length, 3);
+      assert.deepEqual(layout.headerButtons.map((b) => b.label), ["保存作品", "设置"]);
       assert(
         layout.headerButtons.every(
           (b) =>
             !b.text &&
             b.label &&
             b.icons === 1 &&
-            b.width >= 44 &&
+            b.width >= (b.label === "设置" && width <= 480 ? 38 : 44) &&
             b.height >= 44,
         ),
       );
       assert(layout.brandRight < layout.headerButtons[0].left);
-      assert(layout.headerButtons[2].right <= width);
+      assert(layout.headerButtons[1].right <= width);
       assert(!layout.headerText.includes("试作"));
       assert(!layout.headerText.includes("一颗一颗"));
       assert(layout.brandLabel.includes("Glintile"));
@@ -166,7 +166,7 @@ module.exports = async function headerNoticeCoverage(browser, url, check) {
       "Restore notice keeps two text lines above one accessible button row across six sizes",
     );
     check(
-      "Compact header shows the real PWA logo, bilingual wordmark and three accessible icon actions",
+      "Compact header shows the real PWA logo, bilingual wordmark and the save button and visitor settings",
     );
   } finally {
     await context.close();

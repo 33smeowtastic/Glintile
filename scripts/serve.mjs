@@ -11,6 +11,8 @@ const types = {
   ".js": "text/javascript; charset=utf-8",
   ".css": "text/css; charset=utf-8",
   ".json": "application/json",
+  ".txt": "text/plain; charset=utf-8",
+  ".xml": "application/xml; charset=utf-8",
   ".webmanifest": "application/manifest+json",
   ".png": "image/png",
   ".svg": "image/svg+xml",
@@ -35,12 +37,16 @@ export function createStaticServer({
       const url = new URL(req.url, "http://localhost");
       const pathname = decodeURIComponent(url.pathname);
       if (!pathname.startsWith(basePath)) throw Error("outside scope");
-      if (redirectIndex && pathname === basePath + "index.html") {
-        res.writeHead(308, { Location: basePath });
+      if (pathname === basePath + "en" ||
+          (redirectIndex && [basePath + "index.html", basePath + "en/index.html"].includes(pathname))) {
+        const folder = pathname === basePath + "index.html" ? "" : "en/";
+        res.writeHead(308, { Location: basePath + folder + url.search });
         res.end();
         return;
       }
       relative = pathname.slice(basePath.length) || "index.html";
+      if (relative === "en/") relative += "index.html";
+      if (/^(?:en\/)?(?:privacy|legal|404)$/.test(relative)) relative += ".html";
     } catch {
       res.writeHead(404);
       res.end();
@@ -71,8 +77,9 @@ export function createStaticServer({
       res.writeHead(200);
       res.end(req.method === "HEAD" ? undefined : data);
     } catch {
-      res.writeHead(404);
-      res.end("Not found");
+      const error = await fs.readFile(path.join(rootDir, relative.startsWith("en/") ? "en/404.html" : "404.html")).catch(() => "Not found");
+      res.writeHead(404, { "Content-Type": "text/html; charset=utf-8" });
+      res.end(req.method === "HEAD" ? undefined : error);
     }
   });
 }
