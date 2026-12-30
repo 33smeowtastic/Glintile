@@ -1,5 +1,6 @@
 (function () {
   "use strict";
+  const base = new URL("../", document.currentScript.src);
   const status = document.getElementById("offlineStatus"),
     install = document.getElementById("installApp"),
     update = document.getElementById("updateApp"),
@@ -93,8 +94,8 @@
       return;
     }
     try {
-      registration = await navigator.serviceWorker.register("./sw.js", {
-        scope: "./",
+      registration = await navigator.serviceWorker.register(new URL("sw.js", base).href, {
+        scope: base.href,
         updateViaCache: "none",
       });
       available();

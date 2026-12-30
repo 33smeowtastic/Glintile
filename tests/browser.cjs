@@ -30,9 +30,9 @@ const check = (name, detail) => {
       ...(process.env.CHROME_PATH
         ? { executablePath: process.env.CHROME_PATH }
         : {}),
-      args: ["--disable-gpu"],
+      args: ["--disable-gpu", "--mute-audio", "--disable-background-networking", "--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1", "--proxy-server=http://127.0.0.1:1"],
     });
-    const context = await browser.newContext({
+    const context = await browser.newContext({ locale: "zh-CN",
       viewport: { width: 390, height: 844 },
       acceptDownloads: true,
     });
@@ -114,7 +114,7 @@ const check = (name, detail) => {
     );
     check("Shared reference controls still alter side-by-side view");
     // A stacked phone reference should use its available width, not a short strip.
-    const phone = await browser.newContext({
+    const phone = await browser.newContext({ locale: "zh-CN",
       viewport: { width: 390, height: 844 },
       isMobile: true,
       hasTouch: true,
@@ -302,32 +302,32 @@ const check = (name, detail) => {
       assert(comparison.right <= comparison.left);
       assert(Math.abs(comparison.top - comparison.stageTop) < 1);
       assert(Math.abs(comparison.height - comparison.stageHeight) < 1);
-      const dock = await page.evaluate(() => {
-        const footer = document
-          .querySelector(".site-legal")
-          .getBoundingClientRect();
-        const tabs = document
-          .querySelector(".mobile-tabs")
-          .getBoundingClientRect();
-        return {
-          footer: {
-            top: footer.top,
-            bottom: footer.bottom,
-            left: footer.left,
-            right: footer.right,
-          },
-          tabs: { top: tabs.top, bottom: tabs.bottom },
-          targets: [
-            ...document.querySelectorAll(".site-legal .legal-item"),
-          ].map((e) => {
-            const r = e.getBoundingClientRect();
-            return { w: r.width, h: r.height };
-          }),
-        };
+      const footer = page.locator(".site-legal[data-bfv-footer]");
+      const toggle = footer.locator(".bfv-foot-toggle");
+      assert.equal(await toggle.getAttribute("aria-expanded"), "false");
+      const tabs = page.locator(".mobile-tabs");
+      const dock = await tabs.boundingBox();
+      const first = await tabs.locator("button").first().boundingBox();
+      const mark = await toggle.boundingBox();
+      assert(mark.width >= 38 && mark.height >= 44);
+      assert(mark.x >= 0 && mark.x + mark.width <= first.x + 0.5);
+      assert(mark.y >= dock.y && mark.y + mark.height <= dock.y + dock.height);
+      await toggle.click();
+      assert.equal(await footer.getAttribute("data-bfv-expanded"), "true");
+      assert(await tabs.locator("button").first().isHidden());
+      const targets = await footer.locator(".legal-item").evaluateAll(async (items) => {
+        await Promise.all(items.flatMap((el) => el.getAnimations().map((a) => a.finished)));
+        return items.map((el) => el.getBoundingClientRect().toJSON());
       });
-      assert(dock.tabs.bottom <= dock.footer.top + 0.5);
-      assert(dock.footer.left >= 0 && dock.footer.right <= w + 0.5);
-      assert(dock.targets.every((r) => r.w >= 44 && r.h >= 44));
+      assert.equal(targets.length, 6);
+      assert(targets.every((rect) =>
+        rect.left >= 0 && rect.right <= w + 0.5 && rect.height >= 44 && rect.width >= 14,
+      ));
+      assert(targets.slice(1).every((rect, i) => rect.left >= targets[i].right));
+      await page.keyboard.press("Escape");
+      assert.equal(await toggle.getAttribute("aria-expanded"), "false");
+      assert(await tabs.locator("button").first().isVisible());
+      assert(await toggle.evaluate((el) => el === document.activeElement));
       check(name + " palette remains circular and fits");
     }
     await page.locator('[data-panel-tab="export"]').click();
@@ -423,29 +423,50 @@ const check = (name, detail) => {
     const footerLinks = await page
       .locator(".site-legal a")
       .evaluateAll((a) => a.map((e) => ({ href: e.href, target: e.target })));
-    assert.deepEqual(footerLinks, [
-      { href: "https://www.brothforge.com/faq/copyright", target: "_top" },
-      {
-        href: "https://www.brothforge.com/faq/service-privacy",
-        target: "_top",
-      },
-      {
-        href: "https://www.brothforge.com/faq/policy.html#policy-q01",
-        target: "_top",
-      },
-    ]);
-    assert.equal(await page.locator(".site-legal .legal-item").count(), 4);
+    assert.deepEqual(footerLinks,
+      ["copyright", "terms", "privacy", "refund", "contact"].map((slug) => ({
+        href: "https://www.brothforge.com/" + slug, target: "_top",
+      })),
+    );
+    assert.equal(await page.locator(".site-legal .legal-item").count(), 6);
+    // Never send an external request if the leave-confirmation guard regresses.
+    const publicLinks = "https://www.brothforge.com/**";
+    await page.route(publicLinks, (route) => route.abort());
     await page.locator('[data-panel-tab="colors"]').click();
     await page.locator("#customColor").fill("#123456");
     await page.locator("#addColor").click();
+    const snapshot = () => page.evaluate(() => ({
+      project: beadPlayground.getProject(),
+      state: beadPlayground.getDiagnostics(),
+    }));
+    const unsaved = await snapshot();
+    for (const lang of ["en", "zh-CN"]) {
+      await page.locator('[data-bfv="settings"]').click();
+      await page.locator('[data-bfv="row-language"]').click();
+      await page.keyboard.press("Escape");
+      assert.equal(await page.locator("html").getAttribute("lang"), lang);
+      assert.deepEqual(await snapshot(), unsaved);
+      const prefix = lang === "en" ? "en/" : "";
+      assert.equal(await page.locator(".site-legal a").last().getAttribute("href"),
+        "https://www.brothforge.com/" + prefix + "contact");
+    }
+    check("Language switches preserve unsaved artwork, palette, tools and undo history");
     const currentURL = page.url();
+    const footerToggle = page.locator(".site-legal .bfv-foot-toggle");
+    await footerToggle.click();
     page.once("dialog", (dialog) => dialog.dismiss());
     await page.locator(".site-legal a").first().click();
     assert.equal(page.url(), currentURL);
+    if ((await footerToggle.getAttribute("aria-expanded")) === "true")
+      await footerToggle.click();
     check(
-      "Four verified footer entries fit above safe area; cancel protects unsaved work before leaving",
+      "Six footer entries expand within the editor dock; cancel protects unsaved work before leaving",
     );
-    const gift = page.locator(".site-feedback");
+    const settings = page.locator('[data-bfv="settings"]');
+    assert(await settings.isVisible());
+    assert(await page.locator(".site-feedback").isHidden());
+    await settings.click();
+    const gift = page.locator('[data-bfv="feedback"]');
     assert.equal(
       await gift.getAttribute("href"),
       "https://www.brothforge.com/faq/feedback.html#feedback-q01",
@@ -458,6 +479,7 @@ const check = (name, detail) => {
     await gift.click();
     assert.equal(page.url(), currentURL);
     page.once("dialog", (dialog) => dialog.dismiss());
+    await settings.click();
     await gift.focus();
     await page.keyboard.press("Enter");
     assert.equal(page.url(), currentURL);
@@ -468,11 +490,12 @@ const check = (name, detail) => {
     check(
       "Site feedback gift retains the official destination and cancel protects artwork for pointer and keyboard activation",
     );
+    await page.unroute(publicLinks);
     // Preserve pending legacy draft, then allow only explicitly confirmed replacement.
     const C = require("../src/core.cjs"),
       legacy = C.blank(8, 8, ["#abcdef"]);
     legacy.cells[3] = 0;
-    const draftContext = await browser.newContext({
+    const draftContext = await browser.newContext({ locale: "zh-CN",
       viewport: { width: 390, height: 844 },
     });
     await draftContext.addInitScript(

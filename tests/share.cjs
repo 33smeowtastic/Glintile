@@ -1,6 +1,6 @@
 const assert = require("node:assert/strict");
 module.exports = async function shareCoverage(browser, url, check) {
-  const context = await browser.newContext({
+  const context = await browser.newContext({ locale: "zh-CN",
     viewport: { width: 390, height: 844 },
   });
   try {
@@ -38,7 +38,13 @@ module.exports = async function shareCoverage(browser, url, check) {
       () => window.beadPlayground?.getDiagnostics().referenceLoaded,
     );
     const project = await page.evaluate(() => beadPlayground.getProject());
-    await page.locator("#headerShare").click();
+    const share = async () => {
+      await page.locator('[data-bfv="settings"]').click();
+      await page.locator('[data-bfv="share"]').click();
+    };
+    assert(await page.locator("#headerShare").isHidden());
+    assert.equal(await page.locator('[data-bfv="sound"]').count(), 0);
+    await share();
     assert(await page.locator("#headerShare").isDisabled());
     await page.locator("#headerShare").evaluate((b) => b.click());
     assert.equal(await page.evaluate(() => window.shared.length), 1);
@@ -53,7 +59,7 @@ module.exports = async function shareCoverage(browser, url, check) {
     await page.evaluate(() => {
       window.shareBehavior = "cancel";
     });
-    await page.locator("#headerShare").click();
+    await share();
     assert.equal(
       await page.locator("#shareDialog").evaluate((d) => d.open),
       false,
@@ -62,7 +68,7 @@ module.exports = async function shareCoverage(browser, url, check) {
     await page.evaluate(() => {
       window.shareBehavior = "fail";
     });
-    await page.locator("#headerShare").click();
+    await share();
     assert(await page.locator("#shareDialog").evaluate((d) => d.open));
     assert.equal(
       await page.locator("#shareUrl").inputValue(),
@@ -74,19 +80,19 @@ module.exports = async function shareCoverage(browser, url, check) {
       false,
     );
     await page.waitForFunction(
-      () => document.activeElement.id === "headerShare",
+      () => document.activeElement.dataset.bfv === "settings",
     );
     await page.evaluate(() => {
       Object.defineProperty(navigator, "share", { value: undefined });
     });
-    await page.locator("#headerShare").click();
+    await share();
     assert.deepEqual(await page.evaluate(() => window.copied), [
       "https://glintile.game.brothforge.com/",
     ]);
     await page.evaluate(() => {
       window.copyFails = true;
     });
-    await page.locator("#headerShare").click();
+    await share();
     assert(await page.locator("#shareDialog").evaluate((d) => d.open));
     await page.locator("#closeShare").click();
     assert.equal(

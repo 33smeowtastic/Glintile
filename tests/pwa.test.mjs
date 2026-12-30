@@ -17,12 +17,17 @@ test("late first-install success replaces timeout state without reload", async (
   const worker = {
     controller: null,
     ready,
-    register: async () => registration,
+    register: async (source, options) => {
+      assert.equal(source, "https://example.test/path/sw.js");
+      assert.equal(options.scope, "https://example.test/path/");
+      return registration;
+    },
     addEventListener() {},
   };
   let reloaded = false;
   const context = {
-    document: { getElementById: node },
+    URL,
+    document: { getElementById: node, currentScript: {src:"https://example.test/path/assets/install.js"} },
     navigator: { serviceWorker: worker, onLine: true },
     window: { addEventListener() {} },
     matchMedia: () => ({ matches: false }),

@@ -1,0 +1,195 @@
+/* Brothforge visitor controls. Namespaced so each product keeps its layout. */
+.bfv-bar,dialog.bfv-drawer{
+  --bfv-accent:#bff55c;--bfv-line:#302b1f32;--bfv-ink:#272521;--bfv-paper:#f8f6ef;--bfv-soft:#625d52;
+  --bfv-font:Manrope,"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif;
+  font:500 13px/1.4 var(--bfv-font);letter-spacing:normal;text-shadow:none;white-space:normal;
+  color-scheme:light;isolation:isolate;pointer-events:auto;direction:ltr;text-align:start;
+}
+.bfv-bar[data-bfv-dark=true],dialog.bfv-drawer[data-bfv-dark=true]{
+  --bfv-ink:#f4f3ed;--bfv-line:#fffbec38;--bfv-paper:#1b1b1b;--bfv-soft:#c4c3bd;color-scheme:dark;
+}
+:is(.bfv-bar,dialog.bfv-drawer),:is(.bfv-bar,dialog.bfv-drawer) *{box-sizing:border-box}
+:is(.bfv-bar,dialog.bfv-drawer) [hidden],dialog.bfv-drawer:not([open]),.bfv-bar[hidden]{display:none!important}
+.bfv-bar{
+  display:inline-flex;align-items:center;vertical-align:middle;gap:4px;flex:none;position:relative;
+  height:44px;width:max-content;padding:0;margin:0;color:inherit;
+  background:none;border:0;box-shadow:none;
+}
+:is(.bfv-bar,dialog.bfv-drawer) :is(button[data-bfv],a[data-bfv]){
+  appearance:none;box-shadow:none;border:0;background:none;border-radius:8px;
+  position:relative;display:inline-flex;justify-content:center;align-items:center;gap:8px;
+  float:none;min-height:44px;width:auto;height:44px;max-height:none;min-width:0;
+  margin:0;padding:0;color:inherit;cursor:pointer;touch-action:manipulation;white-space:nowrap;
+  font:inherit;line-height:1.35;letter-spacing:inherit;text-decoration:none;text-shadow:none;
+  text-transform:none;transform:none;opacity:1;pointer-events:auto;
+  transition:background-color .16s ease,color .16s ease,transform .14s ease;
+}
+:is(.bfv-bar,dialog.bfv-drawer) :is(button[data-bfv],a[data-bfv])::before,
+:is(.bfv-bar,dialog.bfv-drawer) :is(button[data-bfv],a[data-bfv])::after{display:none;content:none}
+:is(.bfv-bar,dialog.bfv-drawer) .bfv-icon{
+  display:inline-flex;align-items:center;justify-content:center;flex:none;width:18px;height:18px;
+  line-height:1;pointer-events:none;padding:0;margin:0;background:none;border:0;
+}
+:is(.bfv-bar,dialog.bfv-drawer) .bfv-icon svg{
+  display:block;position:static;width:100%;height:100%;min-width:0;min-height:0;color:inherit;
+  stroke:currentColor;fill:none;transform:none;filter:none;overflow:visible;
+}
+.bfv-bar button[data-bfv]:is([data-bfv=sound],[data-bfv=settings]){width:44px;flex:none}
+.bfv-bar button[data-bfv=settings][aria-expanded=true]{opacity:0}
+@media(hover:hover){
+  :is(.bfv-bar,dialog.bfv-drawer) :is(button,a)[data-bfv]:hover{background:color-mix(in srgb,currentColor 7%,transparent)}
+}
+:is(.bfv-bar,dialog.bfv-drawer) :is(button,a)[data-bfv]:active{transform:translateY(1px) scale(.985)}
+:is(.bfv-bar,dialog.bfv-drawer) :is(button,a,input):focus-visible{outline:2px solid currentColor;outline-offset:-3px}
+dialog.bfv-drawer{
+  --bfv-safe-height:calc(100dvh - var(--bfv-from-top) - max(8px,env(safe-area-inset-bottom,0px)));
+  --bfv-space:16px;position:fixed;inset:var(--bfv-from-top) var(--bfv-gutter) auto auto;
+  margin:0;padding:0;border:0;background:transparent;color:var(--bfv-ink);
+  width:min(290px,calc(100vw - var(--bfv-gutter) - max(8px,env(safe-area-inset-left,0px))));
+  min-height:0;max-width:none;max-height:var(--bfv-safe-height);height:auto;overflow:visible;
+  visibility:visible;opacity:1;z-index:2147483640;transform:none;box-shadow:none;
+}
+dialog.bfv-drawer[open]{display:block}
+dialog.bfv-drawer[open],dialog.bfv-drawer[open] .bfv-head{pointer-events:none}
+dialog.bfv-drawer[open] :is(.bfv-list,.bfv-actions,.bfv-head button){pointer-events:auto}
+dialog.bfv-drawer .bfv-panel{
+  display:flex;flex-direction:column;min-height:0;max-height:calc(var(--bfv-safe-height) - 44px);
+  padding:0;overflow-x:hidden;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--bfv-line) transparent;
+  overscroll-behavior:contain;color:var(--bfv-ink);isolation:isolate;
+}
+/* Keep the close control over its trigger when the list scrolls in landscape. */
+dialog.bfv-drawer .bfv-head{height:44px;display:flex;flex:none;align-items:center;justify-content:flex-end}
+dialog.bfv-drawer .bfv-title{position:absolute;clip-path:inset(50%);overflow:hidden;width:1px;height:1px;padding:0;margin:0;outline:none}
+dialog.bfv-drawer .bfv-head button[data-bfv]{width:var(--bfv-slot);flex:none}
+dialog.bfv-drawer :is(.bfv-list,.bfv-actions){
+  display:flex;flex-direction:column;flex:none;
+  margin:0;padding:0 var(--bfv-space);touch-action:pan-y;position:relative
+}
+dialog.bfv-drawer[data-bfv-stack=false] :is(.bfv-list,.bfv-actions){background:var(--bfv-paper);border-inline:1px solid var(--bfv-line)}
+dialog.bfv-drawer[data-bfv-stack=false] .bfv-list{padding-top:6px;border-radius:10px 10px 0 0;border-top:1px solid var(--bfv-line)}
+dialog.bfv-drawer[data-bfv-stack=false] .bfv-actions{padding-block:4px 6px;border-radius:0 0 10px 10px;border-bottom:1px solid var(--bfv-line)}
+dialog.bfv-drawer[data-bfv-stack=false] .bfv-actions::before{content:"";height:1px;background:var(--bfv-line);margin-bottom:4px}
+dialog.bfv-drawer[data-bfv-stack=false] .bfv-actions :is(a,button)[data-bfv]{gap:10px;justify-content:flex-start;line-height:1.4}
+dialog.bfv-drawer[data-bfv-stack=false]:not(:has(.bfv-actions:not([hidden]))) .bfv-list{padding-bottom:6px;border-bottom:1px solid var(--bfv-line);border-radius:10px}
+dialog.bfv-drawer .bfv-row{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;min-width:0;flex-wrap:wrap}
+dialog.bfv-drawer .bfv-name{display:inline-flex;align-items:center;gap:10px;flex:0 1 auto;font-weight:500;min-width:0}
+dialog.bfv-drawer .bfv-name span{color:inherit}
+dialog.bfv-drawer .bfv-control{display:flex;align-items:center;justify-content:flex-end;min-width:0;max-width:100%;flex-wrap:wrap;gap:2px;margin-inline-start:auto}
+dialog.bfv-drawer .bfv-hair{height:1px;background:var(--bfv-line);margin-block:5px}
+dialog.bfv-drawer .bfv-control button[data-bfv]{padding-inline:7px;font-weight:500;min-width:40px;color:var(--bfv-soft);font-size:13px}
+dialog.bfv-drawer [data-kind=action] .bfv-control button{padding-right:0;gap:2px}
+dialog.bfv-drawer [data-kind=action] .bfv-control button .bfv-icon{width:16px;height:16px}
+dialog.bfv-drawer .bfv-control button[data-bfv][aria-pressed=true]{font-weight:650;color:inherit}
+dialog.bfv-drawer .bfv-control button[data-bfv][aria-pressed=true]::after{display:block;content:"";position:absolute;inset:auto 6px 3px;height:2px;background:currentColor}
+dialog.bfv-drawer button[data-bfv][role=switch]{justify-content:flex-end;min-width:44px;padding:0}
+dialog.bfv-drawer .bfv-track{display:block;position:relative;width:36px;height:20px;border-radius:20px;background:#dad8cc;border:1px solid #19191957}
+dialog.bfv-drawer .bfv-track::before{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#65635d;transition:transform .14s ease}
+dialog.bfv-drawer button[aria-checked=true] .bfv-track{background:var(--bfv-accent)}
+dialog.bfv-drawer button[aria-checked=true] .bfv-track::before{background:#191919;transform:translateX(16px)}
+dialog.bfv-drawer[data-bfv-dark=true] .bfv-track{background:#474747;border-color:#ffffff3b}
+dialog.bfv-drawer[data-bfv-dark=true] .bfv-track::before{background:#d8d7d3}
+dialog.bfv-drawer[data-bfv-dark=true] button[aria-checked=true] .bfv-track{background:color-mix(in srgb,var(--bfv-accent) 52%,#222)}
+dialog.bfv-drawer[data-bfv-dark=true] button[aria-checked=true] .bfv-track::before{background:#fff}
+dialog.bfv-drawer [data-kind=range] .bfv-control{flex:1 1 120px;gap:8px}
+dialog.bfv-drawer .bfv-control input[type=range]{display:block;max-width:180px;flex:1;min-width:44px;width:100%;height:40px;accent-color:var(--bfv-ink);cursor:pointer;touch-action:pan-y;margin:0}
+dialog.bfv-drawer .bfv-control output{font:500 12px/1.4 "DM Mono",monospace;color:var(--bfv-soft);min-width:3ch;text-align:end}
+
+/* Short menus grow from the original button. No drawer, title strip or card. */
+dialog.bfv-drawer[data-bfv-stack=true]{width:var(--bfv-slot);--bfv-space:0px}
+/* Bound the surface to the icon column. Host palettes can follow a changing
+   theme without sampling the scene or washing out the adjacent controls. */
+dialog.bfv-drawer[data-bfv-stack=true]{--bfv-paper:#f3f2e9;--bfv-ink:#222320}
+dialog.bfv-drawer[data-bfv-stack=true][data-bfv-dark=true]{--bfv-paper:#141414;--bfv-ink:#f2f1eb}
+dialog.bfv-drawer[data-bfv-stack=true] .bfv-panel{
+  scrollbar-width:none;
+  background:var(--bfv-strip,var(--bfv-paper));
+  color:var(--bfv-strip-ink,var(--bfv-ink));
+  border-radius:var(--bfv-strip-radius,4px);
+  pointer-events:auto;
+}
+dialog.bfv-drawer[data-bfv-stack=true] .bfv-panel::-webkit-scrollbar{display:none}
+dialog.bfv-drawer[data-bfv-stack=true] :is(.bfv-name,.bfv-hair){display:none}
+dialog.bfv-drawer[data-bfv-stack=true] :is(.bfv-row,.bfv-control){width:100%;padding:0;margin:0;gap:0}
+dialog.bfv-drawer[data-bfv-stack=true] :is(.bfv-control,.bfv-actions) :is(button,a)[data-bfv]{
+  width:var(--bfv-slot);min-width:0;flex:none;justify-content:center;color:inherit;gap:0;
+  padding:0;margin:0;font:500 12px/1.2 var(--bfv-font);
+}
+dialog.bfv-drawer[data-bfv-stack=true] button[role=switch] .bfv-icon{position:relative}
+dialog.bfv-drawer[data-bfv-stack=true] .bfv-row:not([data-bfv-row=light]) button[aria-checked=false] .bfv-icon::after{
+  content:"";position:absolute;width:1.5px;height:21px;left:8px;top:-2px;transform:rotate(-45deg);background:currentColor;box-shadow:1px 0 var(--bfv-strip,var(--bfv-paper))
+}
+dialog.bfv-drawer .bfv-hint{
+  position:absolute;right:calc(100% + 6px);pointer-events:none;transform:translateY(-50%);
+  font:400 12px/1.5 var(--bfv-font);width:max-content;max-width:calc(100vw - var(--bfv-gutter) - 75px);
+  padding:6px 10px;background:var(--bfv-strip-ink,var(--bfv-ink));color:var(--bfv-strip,var(--bfv-paper));border-radius:4px;
+}
+dialog.bfv-drawer[open] :is(.bfv-row,.bfv-actions>[data-bfv]){animation:bfv-drop .14s cubic-bezier(.16,1,.3,1) both}
+dialog.bfv-drawer[open] .bfv-row:nth-child(n+2){animation-delay:20ms}
+dialog.bfv-drawer[open] .bfv-row:nth-child(n+3){animation-delay:40ms}
+dialog.bfv-drawer[open] .bfv-actions>[data-bfv]{animation-delay:60ms}
+dialog.bfv-drawer[open] .bfv-actions>[data-bfv]:nth-child(2){animation-delay:80ms}
+@keyframes bfv-drop{from{opacity:0;translate:0 -5px}to{opacity:1;translate:0 0}}
+@media(max-width:480px){
+  .bfv-bar{gap:2px}
+  .bfv-bar button[data-bfv]:is([data-bfv=sound],[data-bfv=settings]){width:38px}
+  dialog.bfv-drawer{--bfv-space:12px}
+  dialog.bfv-drawer .bfv-name{gap:7px}
+}
+
+/* A single quiet control. Without the script all native links stay visible. */
+[data-bfv-footer][data-bfv-expanded]{
+  --bfv-foot-slot:44px;
+  background:none!important;box-shadow:none!important;border:none!important;
+  gap:clamp(5px,.8vw,12px)!important;align-items:center;flex-flow:row nowrap!important;
+  white-space:nowrap;inline-size:max-content!important;max-inline-size:none!important;
+  font-size:10px;line-height:1.5;letter-spacing:normal;min-inline-size:0;
+}
+[data-bfv-footer][data-bfv-expanded=false]{inline-size:var(--bfv-foot-slot)!important;gap:0!important}
+[data-bfv-footer][data-bfv-expanded=false]>:not(.bfv-foot-toggle){display:none!important}
+[data-bfv-footer]>.bfv-foot-toggle[data-bfv=footer]{
+  display:inline-flex;position:relative;align-items:center;justify-content:center;flex:none;gap:1px;
+  margin:0;padding:0;min-width:0;min-height:44px;height:44px;width:var(--bfv-foot-slot);
+  font:400 15px/1 Manrope,"Segoe UI",sans-serif;letter-spacing:0;text-transform:none;
+  color:inherit;background:transparent;border:0;box-shadow:none;appearance:none;cursor:pointer;
+  opacity:1;touch-action:manipulation;pointer-events:auto;transition:transform .14s;
+}
+[data-bfv-footer]>.bfv-foot-toggle::before,[data-bfv-footer]>.bfv-foot-toggle::after{content:none}
+[data-bfv-footer]>.bfv-foot-toggle>.bfv-credit{display:inline;font:inherit;color:inherit}
+[data-bfv-footer]>.bfv-foot-toggle>.bfv-icon{
+  position:static;display:inline-flex;width:12px;height:12px;color:inherit;pointer-events:none;
+  transition:transform .16s cubic-bezier(.16,1,.3,1)
+}
+[data-bfv-footer]>.bfv-foot-toggle .bfv-icon svg{display:block;width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.9;position:static}
+[data-bfv-footer]>.bfv-foot-toggle[aria-expanded=true]>.bfv-credit{display:none}
+[data-bfv-footer]>.bfv-foot-toggle[aria-expanded=true]>.bfv-icon{transform:rotate(180deg);width:16px;height:16px}
+[data-bfv-footer]>.bfv-foot-toggle[data-bfv]:active{transform:translateY(1px) scale(.985)}
+[data-bfv-footer]>.bfv-foot-toggle:focus-visible{outline:1px solid currentColor;outline-offset:-4px;border-radius:8px}
+[data-bfv-footer][data-bfv-expanded=true]>:not(.bfv-foot-toggle){animation:bfv-side .16s cubic-bezier(.16,1,.3,1) both}
+[data-bfv-footer][data-bfv-expanded=true]>:nth-child(n+5){animation-delay:20ms}
+[data-bfv-footer][data-bfv-expanded=true]>:nth-child(n+9){animation-delay:40ms}
+@keyframes bfv-side{from{opacity:0;transform:translateX(-6px)}to{opacity:1;transform:translateX(0)}}
+@media(max-width:760px),(max-aspect-ratio:1/1){
+  [data-bfv-footer][data-bfv-expanded]{gap:clamp(3px,1.3vw,8px)!important}
+  [data-bfv-footer] :is(.legal-full,.world-wide,.site-legal-full){display:none!important}
+  [data-bfv-footer] :is(.legal-short,.world-small,.site-legal-short){display:inline!important}
+  [data-bfv-footer][data-bfv-expanded=true]>:is(a,[tabindex]){min-width:14px!important;justify-content:center}
+}
+@media(max-width:480px){
+  [data-bfv-footer][data-bfv-expanded]{--bfv-foot-slot:38px}
+  [data-bfv-footer][data-bfv-expanded=true]>[aria-hidden=true]{display:none!important}
+  [data-bfv-footer][data-bfv-expanded=true]{gap:clamp(9px,calc(9vw - 19px),16px)!important}
+  [data-bfv-footer][data-bfv-expanded=true]>:nth-last-child(-n+3) :is(.legal-tip,.world-tip,.site-legal-tooltip){left:auto;right:0}
+  [data-bfv-footer][data-bfv-expanded=true]>:is(a,[tabindex]){min-width:20px!important}
+}
+@media(max-width:340px){
+  [data-bfv-footer][data-bfv-expanded=true]{gap:6px!important}
+  [data-bfv-footer]>.bfv-foot-toggle[aria-expanded=true]{width:28px}
+}
+
+@media (prefers-reduced-motion: reduce) {
+  dialog.bfv-drawer[open] :is(.bfv-row,.bfv-actions>[data-bfv]),[data-bfv-footer][data-bfv-expanded=true]>:not(.bfv-foot-toggle){animation:none}
+  :is(.bfv-bar,dialog.bfv-drawer) :is(button[data-bfv],a[data-bfv]),dialog.bfv-drawer .bfv-track::before,
+  [data-bfv-footer]>.bfv-foot-toggle[data-bfv=footer],[data-bfv-footer]>.bfv-foot-toggle>.bfv-icon{transition-duration:0s}
+}
+dialog.bfv-drawer{--bfv-strip:var(--panel,#100910);--bfv-strip-ink:var(--ink,#fffce4);--bfv-strip-radius:0}
+@media(forced-colors:active){dialog.bfv-drawer .bfv-panel{background:Canvas;color:CanvasText;border:1px solid CanvasText}dialog.bfv-drawer [aria-checked=true] .bfv-track{background:Highlight}}

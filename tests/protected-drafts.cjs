@@ -24,7 +24,7 @@ module.exports = async function protectedDraftCoverage(browser, url, check) {
     ["legacy-future", future, legacyKey],
   ];
   for (const [name, raw, key] of fixtures) {
-    const context = await browser.newContext({
+    const context = await browser.newContext({ locale: "zh-CN",
       viewport: { width: 390, height: 844 },
       acceptDownloads: true,
     });
@@ -140,7 +140,7 @@ module.exports = async function protectedDraftCoverage(browser, url, check) {
     "Unknown, malformed, empty and legacy drafts retain exact backups until confirmed replacement",
   );
 
-  const context = await browser.newContext({
+  const context = await browser.newContext({ locale: "zh-CN",
     viewport: { width: 390, height: 844 },
     acceptDownloads: true,
   });
@@ -177,7 +177,7 @@ module.exports = async function protectedDraftCoverage(browser, url, check) {
     await context.close();
   }
 
-  const quotaContext = await browser.newContext();
+  const quotaContext = await browser.newContext({ locale: "zh-CN" });
   try {
     await quotaContext.addInitScript(
       ({ scoped, legacyKey, legacy }) => {

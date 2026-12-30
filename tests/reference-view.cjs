@@ -10,7 +10,7 @@ module.exports = async function referenceCoverage(browser, url, check) {
     [1440, 900],
   ];
   for (const [width, height] of layouts) {
-    const context = await browser.newContext({
+    const context = await browser.newContext({ locale: "zh-CN",
       viewport: { width, height },
       deviceScaleFactor: 1,
       isMobile: width < 900,

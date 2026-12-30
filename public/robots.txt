@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://glintile.game.brothforge.com/sitemap.xml
