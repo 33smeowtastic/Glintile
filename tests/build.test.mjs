@@ -218,15 +218,22 @@ test("the editor identifies its publisher without exposing drafts or indexing po
   }
 });
 
-test("web visitor tools and the new footer are self-hosted and web-only", () => {
+test("web visitor tools and the About disclosure work without a floating footer", () => {
   const html = read("dist/web/index.html");
-  const footer = html.match(/<footer class="site-legal"[\s\S]*?<\/footer>/)[0];
-  assert.deepEqual([...footer.matchAll(/href="([^"]+)"/g)].map((m) => m[1]),
-    ["copyright", "terms", "privacy", "refund", "contact"].map((slug) => "https://www.brothforge.com/" + slug));
-  for (const text of ["© Brothforge", "含 AI 生成/辅助内容", "服务条款", "条款", "隐私政策", "隐私", "退款政策", "退款", "联系店长"])
-    assert.ok(footer.includes(">" + text + "<"));
-  assert.match(footer, /data-bfv-footer/);
-  assert.doesNotMatch(footer, /policy-q01|©\s*\d{4}|\/faq\//);
+  for (const [dir, labels] of [
+    ["", ["关于点灯匣", "含 AI 生成/辅助内容", "服务条款", "隐私政策", "退款政策", "联系店长"]],
+    ["en/", ["About Glintile", "Includes AI-generated or AI-assisted content", "Terms of Service", "Privacy Policy", "Refund Policy", "Contact the Keeper"]],
+  ]) {
+    const doc = read("dist/web/" + dir + "index.html");
+    assert.doesNotMatch(doc, /data-bfv-footer/);
+    const about = doc.match(/<details class="site-legal"[^>]* open>[\s\S]*?<\/details>/)[0];
+    assert.deepEqual([...about.matchAll(/href="([^"]+)"/g)].map((m) => m[1]),
+      ["copyright", "terms", "privacy", "refund", "contact"].map((slug) => "https://www.brothforge.com/" + dir + slug));
+    for (const text of ["© Brothforge", ...labels])
+      assert.ok(about.includes(">" + text + "<"));
+    assert.match(about, /<span role="note" tabindex="0">/);
+    assert.doesNotMatch(about, /policy-q01|©\s*\d{4}|\/faq\//);
+  }
   assert.doesNotMatch(read("dist/standalone/index.html"), /bf-visitor|visitor-tools|BrothforgeVisitor|site-legal/);
   for (const name of ["visitor", "visitor-ui"]) {
     assert.ok(html.includes("./" + output.assets[name]));

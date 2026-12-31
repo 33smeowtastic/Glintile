@@ -1,6 +1,6 @@
 .editor-note {
   max-width: 42rem;
-  padding: 24px 20px 76px;
+  padding: 24px 20px 12px;
   margin: auto;
   line-height: 1.9;
 }
@@ -34,33 +34,18 @@ body:has(.editor-note) :is(.shell, .header-tools, .header-actions) {
   min-height: 44px;
   padding: 10px 14px;
 }
-.pwa-panel a {
+.pwa-panel a,
+.site-legal a {
   color: #f4c2e3;
   text-underline-offset: 3px;
 }
 .pwa-panel button:focus-visible,
-.pwa-panel a:focus-visible {
+.pwa-panel a:focus-visible,
+.site-legal :is(a, [role="note"]):focus-visible {
   outline: 2px solid #fffce4;
   outline-offset: 3px;
 }
 
-/* The visitor toggle shares the existing editor dock on the web only. */
-.site-legal {
-  position: fixed;
-  z-index: 21;
-  left: max(7px, env(safe-area-inset-left), calc((100% - 1280px) / 2 + 7px));
-  bottom: calc(7px + env(safe-area-inset-bottom));
-  width: max-content;
-  max-width: calc(100% - 14px);
-  min-height: 44px;
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
-  gap: 12px;
-  background: transparent;
-  color: #f2f1eb;
-  font: 400 10px/1.5 Manrope, "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
-}
 .header-tools .keep-button[hidden] {
   display: none;
 }
@@ -68,84 +53,56 @@ body:has(.editor-note) :is(.shell, .header-tools, .header-actions) {
   width: 18px;
   height: 18px;
 }
-.site-legal .legal-item {
-  position: relative;
-  display: inline-flex;
-  min-width: 44px;
+/* On short landscape screens, let the settings list scroll above the dock. */
+dialog.bfv-drawer[data-bfv-stack="true"] {
+  --bfv-safe-height: calc(100dvh - var(--bfv-from-top) - 68px - env(safe-area-inset-bottom));
+}
+/* The native About disclosure follows Help and Install in the Project panel. */
+body.page-scroll .site-legal {
+  --about-clearance: 40px;
+}
+.site-legal,
+.site-legal :is(summary, a, [role="note"]) {
+  /* The editor already reserves 78px of scroll padding for its toolbar. */
+  scroll-margin-block: 8px calc(var(--about-clearance, 8px) + env(safe-area-inset-bottom));
+}
+.site-legal summary {
   min-height: 44px;
+  padding-block: 12px;
+}
+.site-legal [role="group"] {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 12px;
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+@media (min-width: 560px) and (max-width: 899px) {
+  .site-legal [role="group"] {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+.site-legal a,
+.site-legal [role="note"] {
+  display: flex;
   align-items: center;
-  justify-content: center;
-  color: inherit;
-  text-decoration: none;
-  white-space: nowrap;
+  min-height: 44px;
 }
-.site-legal a:hover {
-  color: #fffce4;
-  text-decoration: underline;
-  text-underline-offset: 3px;
+.site-legal a:first-child,
+.site-legal [role="note"] {
+  grid-column: 1 / -1;
 }
-.site-legal .legal-item:focus-visible {
-  outline: 1px solid #fffce4;
-  outline-offset: -3px;
-  border-radius: 4px;
+.site-legal [role="note"] {
+  color: var(--muted);
 }
-.site-legal .legal-short {
-  display: none;
-}
-.site-legal .legal-tip {
-  position: absolute;
-  bottom: calc(100% + 5px);
-  left: 0;
-  max-width: min(250px, 80vw);
-  padding: 6px 9px;
-  background: #19111d;
-  color: #fffce4;
-  border: 1px solid #75516f;
-  border-radius: 5px;
-  pointer-events: none;
-  opacity: 0;
-  white-space: normal;
-  width: max-content;
-  font-size: 12px;
-}
-.site-legal .legal-item:last-child .legal-tip {
-  left: auto;
-  right: 0;
-}
-.site-legal .legal-item:hover .legal-tip,
-.site-legal .legal-item:focus-visible .legal-tip {
-  opacity: 1;
-}
-body:has(.site-legal .bfv-foot-toggle) .mobile-tabs {
-  padding-left: max(56px, calc(env(safe-area-inset-left) + 50px));
-}
-body:has(.site-legal[data-bfv-expanded="true"]) .mobile-tabs button {
-  visibility: hidden;
-}
-.site-legal:not(:has(.bfv-foot-toggle)) {
-  flex-wrap: wrap;
-  gap: 0 5px;
-}
-body:has(.editor-note) .site-legal {
-  position: static;
-  margin: 0 7px env(safe-area-inset-bottom);
+body > .site-legal {
+  max-width: 42rem;
+  margin: auto;
+  padding: 0 20px calc(16px + env(safe-area-inset-bottom));
 }
 @media (max-width: 480px) {
-  body:has(.site-legal .bfv-foot-toggle) .mobile-tabs {
-    padding-left: max(50px, calc(env(safe-area-inset-left) + 44px));
-  }
   .mobile-tabs #pageScrollToggle { flex-grow: 1.22; }
-}
-@media (orientation: portrait), (max-width: 440px) {
-  .site-legal {
-    gap: 8px;
-  }
-  .site-legal .legal-full {
-    display: none;
-  }
-  .site-legal .legal-short {
-    display: inline;
-  }
 }
 
 /* Pair the longer English captions with the existing dock icons. */
