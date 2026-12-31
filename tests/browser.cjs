@@ -302,34 +302,61 @@ const check = (name, detail) => {
       assert(comparison.right <= comparison.left);
       assert(Math.abs(comparison.top - comparison.stageTop) < 1);
       assert(Math.abs(comparison.height - comparison.stageHeight) < 1);
-      const footer = page.locator(".site-legal[data-bfv-footer]");
-      const toggle = footer.locator(".bfv-foot-toggle");
-      assert.equal(await toggle.getAttribute("aria-expanded"), "false");
+      assert.equal(await page.locator("[data-bfv-footer], .bfv-foot-toggle").count(), 0);
+      const about = page.locator("#sidebar .site-legal");
+      const summary = about.locator("summary");
       const tabs = page.locator(".mobile-tabs");
-      const dock = await tabs.boundingBox();
-      const first = await tabs.locator("button").first().boundingBox();
-      const mark = await toggle.boundingBox();
-      assert(mark.width >= 38 && mark.height >= 44);
-      assert(mark.x >= 0 && mark.x + mark.width <= first.x + 0.5);
-      assert(mark.y >= dock.y && mark.y + mark.height <= dock.y + dock.height);
-      await toggle.click();
-      assert.equal(await footer.getAttribute("data-bfv-expanded"), "true");
-      assert(await tabs.locator("button").first().isHidden());
-      const targets = await footer.locator(".legal-item").evaluateAll(async (items) => {
-        await Promise.all(items.flatMap((el) => el.getAnimations().map((a) => a.finished)));
-        return items.map((el) => el.getBoundingClientRect().toJSON());
-      });
-      assert.equal(targets.length, 6);
-      assert(targets.every((rect) =>
-        rect.left >= 0 && rect.right <= w + 0.5 && rect.height >= 44 && rect.width >= 14,
-      ));
-      assert(targets.slice(1).every((rect, i) => rect.left >= targets[i].right));
+      const dock = () => tabs.locator("button").evaluateAll(buttons => buttons.map(button => {
+        const rect = button.getBoundingClientRect();
+        return {
+          x: rect.x, width: rect.width, height: rect.height,
+          reachable: button.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2)),
+        };
+      }));
+      const before = await dock();
+      assert.equal(before.length, 5);
+      assert(before.every(({ width, height, reachable }) => width >= 44 && height >= 44 && reachable));
+      assert.equal(await tabs.evaluate(el => getComputedStyle(el).paddingLeft === getComputedStyle(el).paddingRight), true);
+      await page.locator('[data-bfv="settings"]').click();
+      const menu = await page.locator(".bfv-drawer").boundingBox();
+      assert(menu.y + menu.height <= (await tabs.boundingBox()).y);
+      await page.locator('[data-bfv="row-about"]').click();
+      assert(await summary.evaluate(el => el === document.activeElement));
+      assert.deepEqual(await dock(), before);
+      const items = about.locator('a, [role="note"]');
+      assert.equal(await items.count(), 6);
+      for (const item of await items.all()) {
+        await page.keyboard.press("Tab");
+        assert(await item.evaluate(el => {
+          const r = el.getBoundingClientRect();
+          return el === document.activeElement && r.width >= 44 && r.height >= 44 &&
+            r.left >= 0 && r.right <= innerWidth && r.top >= 0 &&
+            r.bottom <= document.querySelector(".mobile-tabs").getBoundingClientRect().top &&
+            el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+        }));
+      }
       await page.keyboard.press("Escape");
-      assert.equal(await toggle.getAttribute("aria-expanded"), "false");
-      assert(await tabs.locator("button").first().isVisible());
-      assert(await toggle.evaluate((el) => el === document.activeElement));
-      check(name + " palette remains circular and fits");
+      assert(await items.first().isHidden());
+      assert(await summary.evaluate(el => el === document.activeElement));
+      await page.keyboard.press("Space");
+      assert(await items.first().isVisible());
+      await tabs.locator('[data-panel-tab="colors"]').click();
+      assert(await summary.isHidden());
+      assert(await page.locator("#customColor").isVisible());
+      check(name + " palette fits and About preserves all five reachable editor tools");
     }
+    await page.setViewportSize({ width: 568, height: 320 });
+    await page.locator('[data-bfv="settings"]').click();
+    await page.keyboard.press("End");
+    const menu = await page.locator(".bfv-drawer").boundingBox();
+    assert(menu.y + menu.height <= (await page.locator(".mobile-tabs").boundingBox()).y);
+    assert(await page.locator('[data-bfv="feedback"]').evaluate(el => {
+      const r = el.getBoundingClientRect();
+      return el === document.activeElement &&
+        el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+    }));
+    await page.keyboard.press("Escape");
+    await page.setViewportSize({ width: 1440, height: 900 });
     await page.locator('[data-panel-tab="export"]').click();
     fs.mkdirSync(path.join(root, "artifacts"), { recursive: true });
     await page.screenshot({
@@ -428,7 +455,7 @@ const check = (name, detail) => {
         href: "https://www.brothforge.com/" + slug, target: "_top",
       })),
     );
-    assert.equal(await page.locator(".site-legal .legal-item").count(), 6);
+    assert.equal(await page.locator('.site-legal [role="note"]').count(), 1);
     // Never send an external request if the leave-confirmation guard regresses.
     const publicLinks = "https://www.brothforge.com/**";
     await page.route(publicLinks, (route) => route.abort());
@@ -452,15 +479,14 @@ const check = (name, detail) => {
     }
     check("Language switches preserve unsaved artwork, palette, tools and undo history");
     const currentURL = page.url();
-    const footerToggle = page.locator(".site-legal .bfv-foot-toggle");
-    await footerToggle.click();
+    await page.locator('[data-bfv="settings"]').click();
+    await page.locator('[data-bfv="row-about"]').click();
     page.once("dialog", (dialog) => dialog.dismiss());
     await page.locator(".site-legal a").first().click();
     assert.equal(page.url(), currentURL);
-    if ((await footerToggle.getAttribute("aria-expanded")) === "true")
-      await footerToggle.click();
+    assert.deepEqual(await snapshot(), unsaved);
     check(
-      "Six footer entries expand within the editor dock; cancel protects unsaved work before leaving",
+      "About links respect cancellation and preserve unsaved work before leaving",
     );
     const settings = page.locator('[data-bfv="settings"]');
     assert(await settings.isVisible());

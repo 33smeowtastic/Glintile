@@ -5,6 +5,7 @@
   const mounts = new WeakMap();
   let serial = 0;
   const shapes = {
+    "about": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 11v5m0-9v.5\"/>",
     "more": "<g stroke=\"none\" fill=\"currentColor\"><circle cx=\"4\" cy=\"12\" r=\"1.7\"/><circle cx=\"12\" cy=\"12\" r=\"1.7\"/><circle cx=\"20\" cy=\"12\" r=\"1.7\"/></g>",
     "install": "<path d=\"M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4\"/>",
     "tilt": "<rect x=\"6\" y=\"3\" width=\"12\" height=\"18\" rx=\"2.5\" transform=\"rotate(22 12 12)\"/><path d=\"m9.3 17 1.8.7M3 4H1m1-1v2m17 15h3\"/>",
